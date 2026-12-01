@@ -21,7 +21,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     } else {
 
         // Comprobar si el correo ya existe
-        $consulta = mysqli_prepare($conexion, "SELECT id_usuario FROM usuarios WHERE email = ?");
+        $consulta = mysqli_prepare($conexion, "SELECT id FROM usuarios WHERE email = ?");
         mysqli_stmt_bind_param($consulta, "s", $email);
         mysqli_stmt_execute($consulta);
         $resultado = mysqli_stmt_get_result($consulta);
@@ -42,7 +42,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $password_segura = password_hash($password, PASSWORD_DEFAULT);
             $rol = "administrador";
 
-            $consulta = mysqli_prepare($conexion, "INSERT INTO usuarios (id_familia, nombre, email, password, rol) VALUES (?, ?, ?, ?, ?)");
+            $consulta = mysqli_prepare($conexion, "INSERT INTO usuarios (familia_id, nombre, email, password, rol) VALUES (?, ?, ?, ?, ?)");
             mysqli_stmt_bind_param($consulta, "issss", $id_familia, $nombre, $email, $password_segura, $rol);
 
             if (mysqli_stmt_execute($consulta)) {

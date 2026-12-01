@@ -10,7 +10,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $email = $_POST["email"];
     $password = $_POST["password"];
 
-    $consulta = mysqli_prepare($conexion, "SELECT usuarios.id_usuario, usuarios.id_familia, usuarios.nombre, usuarios.password, usuarios.rol, familias.nombre AS nombre_familia FROM usuarios INNER JOIN familias ON usuarios.id_familia = familias.id_familia WHERE usuarios.email = ?");
+    $consulta = mysqli_prepare($conexion, "SELECT usuarios.id AS id_usuario, usuarios.familia_id AS id_familia, usuarios.nombre, usuarios.password, usuarios.rol, familias.nombre AS nombre_familia FROM usuarios INNER JOIN familias ON usuarios.familia_id = familias.id WHERE usuarios.email = ?");
     mysqli_stmt_bind_param($consulta, "s", $email);
     mysqli_stmt_execute($consulta);
 
