@@ -15,7 +15,7 @@ include "header.php";
         <h2>Resumen financiero del hogar 📊</h2>
         <p>Estado actual de ingresos, gastos, reservas y margen disponible.</p>
     </div>
-    <a href="#exportar-csv" class="boton-secundario">⬇ Exportar presupuesto CSV</a>
+    <a href="exportar_csv.php" class="boton-secundario">⬇ Exportar presupuesto CSV</a>
 </div>
 
 <section class="tarjetas-resumen">
