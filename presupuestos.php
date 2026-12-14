@@ -257,7 +257,7 @@ include "header.php";
             </select>
             <button type="submit" class="boton-secundario">Ver periodo</button>
         </form>
-        <button type="button" class="boton-secundario" disabled>⬇ Exportar CSV (pendiente)</button>
+        <a href="exportar_csv.php?vista=<?php echo urlencode($vista); ?>" class="boton-secundario">⬇ Exportar CSV</a>
     </div>
 </div>
 
@@ -316,7 +316,9 @@ include "header.php";
             <label for="pres_importe">Importe previsto (€)</label>
             <input type="number" id="pres_importe" name="importe" step="0.01" min="0.01" class="campo-input" placeholder="0,00" required>
         </div>
-        <button type="submit" class="boton-principal">Guardar presupuesto</button>
+        <div class="campo-boton">
+            <button type="submit" class="boton-principal">Guardar presupuesto</button>
+        </div>
     </form>
     <?php if ($error != "") { ?>
         <p><?php echo htmlspecialchars($error, ENT_QUOTES, "UTF-8"); ?></p>
