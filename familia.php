@@ -21,13 +21,13 @@ function familia_html($valor)
 
 $consultaUsuario = mysqli_prepare($conexion, "SELECT familia_id, rol FROM usuarios WHERE id = ?");
 if (!$consultaUsuario) {
-    error_log("HogarFin: no se pudo comprobar el usuario de la sesión: " . mysqli_error($conexion));
+    error_log("HogarFin: no se pudo comprobar el usuario de la sesión.");
     http_response_code(500);
     $error = "No se pudo comprobar tu acceso a la página.";
 } else {
     mysqli_stmt_bind_param($consultaUsuario, "i", $idUsuario);
     if (!mysqli_stmt_execute($consultaUsuario)) {
-        error_log("HogarFin: error al comprobar el usuario de la sesión: " . mysqli_stmt_error($consultaUsuario));
+        error_log("HogarFin: error al comprobar el usuario de la sesión.");
         http_response_code(500);
         $error = "No se pudo comprobar tu acceso a la página.";
     } else {
@@ -48,13 +48,29 @@ if (!$esAdministrador) {
         http_response_code(403);
     }
 } elseif ($_SERVER["REQUEST_METHOD"] === "POST") {
-    $accion = isset($_POST["accion"]) && is_string($_POST["accion"]) ? $_POST["accion"] : "";
+    $accion = "";
+    if (isset($_POST["accion"]) && is_string($_POST["accion"])) {
+        $accion = $_POST["accion"];
+    }
 
     if ($accion === "agregar_miembro") {
-        $nombre = isset($_POST["miembro_nombre"]) && is_string($_POST["miembro_nombre"]) ? trim($_POST["miembro_nombre"]) : "";
-        $email = isset($_POST["miembro_email"]) && is_string($_POST["miembro_email"]) ? trim($_POST["miembro_email"]) : "";
-        $password = isset($_POST["miembro_password"]) && is_string($_POST["miembro_password"]) ? $_POST["miembro_password"] : "";
-        $rol = isset($_POST["miembro_rol"]) && is_string($_POST["miembro_rol"]) ? $_POST["miembro_rol"] : "";
+        $nombre = "";
+        $email = "";
+        $password = "";
+        $rol = "";
+
+        if (isset($_POST["miembro_nombre"]) && is_string($_POST["miembro_nombre"])) {
+            $nombre = trim($_POST["miembro_nombre"]);
+        }
+        if (isset($_POST["miembro_email"]) && is_string($_POST["miembro_email"])) {
+            $email = trim($_POST["miembro_email"]);
+        }
+        if (isset($_POST["miembro_password"]) && is_string($_POST["miembro_password"])) {
+            $password = $_POST["miembro_password"];
+        }
+        if (isset($_POST["miembro_rol"]) && is_string($_POST["miembro_rol"])) {
+            $rol = $_POST["miembro_rol"];
+        }
 
         if ($nombre === "" || strlen($nombre) > 100) {
             $error = "Introduce un nombre de hasta 100 caracteres.";
@@ -73,32 +89,38 @@ if (!$esAdministrador) {
                 if (mysqli_stmt_execute($consulta)) {
                     $mensaje = "Miembro añadido correctamente.";
                 } else {
-                    error_log("HogarFin: no se pudo añadir un miembro: " . mysqli_stmt_error($consulta));
+                    error_log("HogarFin: no se pudo añadir un miembro.");
                     $error = "No se pudo añadir el miembro. Comprueba que el correo no esté ya registrado e inténtalo de nuevo.";
                 }
                 mysqli_stmt_close($consulta);
             } else {
-                error_log("HogarFin: no se pudo preparar el alta de un miembro: " . mysqli_error($conexion));
+                error_log("HogarFin: no se pudo preparar el alta de un miembro.");
                 $error = "No se pudo preparar el alta del miembro.";
             }
         }
     } elseif ($accion === "cambiar_rol") {
-        $miembroId = isset($_POST["miembro_id"]) ? (int) $_POST["miembro_id"] : 0;
-        $nuevoRol = isset($_POST["nuevo_rol"]) && is_string($_POST["nuevo_rol"]) ? $_POST["nuevo_rol"] : "";
+        $miembroId = 0;
+        $nuevoRol = "";
+        if (isset($_POST["miembro_id"])) {
+            $miembroId = (int) $_POST["miembro_id"];
+        }
+        if (isset($_POST["nuevo_rol"]) && is_string($_POST["nuevo_rol"])) {
+            $nuevoRol = $_POST["nuevo_rol"];
+        }
 
         if ($miembroId <= 0 || !in_array($nuevoRol, array("miembro", "administrador"), true)) {
             $error = "La solicitud para cambiar el rol no es válida.";
         } elseif ($miembroId === $idUsuario) {
             $error = "No puedes cambiar tu propio rol.";
         } elseif (!mysqli_begin_transaction($conexion)) {
-            error_log("HogarFin: no se pudo iniciar el cambio de rol: " . mysqli_error($conexion));
+            error_log("HogarFin: no se pudo iniciar el cambio de rol.");
             $error = "No se pudo cambiar el rol.";
         } else {
             $consultaFamilia = mysqli_prepare($conexion, "SELECT id FROM familias WHERE id = ? FOR UPDATE");
             $consultaMiembro = mysqli_prepare($conexion, "SELECT rol FROM usuarios WHERE id = ? AND familia_id = ?");
 
             if (!$consultaFamilia || !$consultaMiembro) {
-                error_log("HogarFin: no se pudo preparar el cambio de rol: " . mysqli_error($conexion));
+                error_log("HogarFin: no se pudo preparar el cambio de rol.");
                 mysqli_rollback($conexion);
                 $error = "No se pudo cambiar el rol.";
             } else {
@@ -109,7 +131,7 @@ if (!$esAdministrador) {
                 $miembroConsultado = mysqli_stmt_execute($consultaMiembro);
 
                 if (!$familiaBloqueada || !$miembroConsultado) {
-                    error_log("HogarFin: error al comprobar el cambio de rol: " . mysqli_error($conexion));
+                    error_log("HogarFin: error al comprobar el cambio de rol.");
                     mysqli_rollback($conexion);
                     $error = "No se pudo comprobar el miembro y no se cambió su rol.";
                 } else {
@@ -122,13 +144,13 @@ if (!$esAdministrador) {
                     } elseif ($miembro["rol"] === "administrador" && $nuevoRol !== "administrador") {
                         $consultaAdministradores = mysqli_prepare($conexion, "SELECT COUNT(*) AS total FROM usuarios WHERE familia_id = ? AND rol = 'administrador'");
                         if (!$consultaAdministradores) {
-                            error_log("HogarFin: no se pudo comprobar el número de administradores: " . mysqli_error($conexion));
+                            error_log("HogarFin: no se pudo comprobar el número de administradores.");
                             mysqli_rollback($conexion);
                             $error = "No se pudo comprobar el número de administradores.";
                         } else {
                             mysqli_stmt_bind_param($consultaAdministradores, "i", $idFamilia);
                             if (!mysqli_stmt_execute($consultaAdministradores)) {
-                                error_log("HogarFin: error al contar administradores: " . mysqli_stmt_error($consultaAdministradores));
+                                error_log("HogarFin: error al contar administradores.");
                                 mysqli_rollback($conexion);
                                 $error = "No se pudo comprobar el número de administradores.";
                             } else {
@@ -147,13 +169,13 @@ if (!$esAdministrador) {
                     if ($error === "") {
                         $consultaActualizar = mysqli_prepare($conexion, "UPDATE usuarios SET rol = ? WHERE id = ? AND familia_id = ?");
                         if (!$consultaActualizar) {
-                            error_log("HogarFin: no se pudo preparar la actualización del rol: " . mysqli_error($conexion));
+                            error_log("HogarFin: no se pudo preparar la actualización del rol.");
                             mysqli_rollback($conexion);
                             $error = "No se pudo cambiar el rol.";
                         } else {
                             mysqli_stmt_bind_param($consultaActualizar, "sii", $nuevoRol, $miembroId, $idFamilia);
                             if (!mysqli_stmt_execute($consultaActualizar) || !mysqli_commit($conexion)) {
-                                error_log("HogarFin: no se pudo guardar el cambio de rol: " . mysqli_stmt_error($consultaActualizar));
+                                error_log("HogarFin: no se pudo guardar el cambio de rol.");
                                 mysqli_rollback($conexion);
                                 $error = "No se pudo guardar el cambio de rol.";
                             } else {
@@ -169,19 +191,22 @@ if (!$esAdministrador) {
             }
         }
     } elseif ($accion === "agregar_categoria") {
-        $nombreCategoria = isset($_POST["nueva_categoria"]) && is_string($_POST["nueva_categoria"]) ? trim($_POST["nueva_categoria"]) : "";
+        $nombreCategoria = "";
+        if (isset($_POST["nueva_categoria"]) && is_string($_POST["nueva_categoria"])) {
+            $nombreCategoria = trim($_POST["nueva_categoria"]);
+        }
 
         if ($nombreCategoria === "" || strlen($nombreCategoria) > 100) {
             $error = "Introduce un nombre de categoría de hasta 100 caracteres.";
         } else {
             $consulta = mysqli_prepare($conexion, "SELECT id FROM categorias WHERE nombre = ?");
             if (!$consulta) {
-                error_log("HogarFin: no se pudo comprobar la categoría: " . mysqli_error($conexion));
+                error_log("HogarFin: no se pudo comprobar la categoría.");
                 $error = "No se pudo comprobar si la categoría ya existe.";
             } else {
                 mysqli_stmt_bind_param($consulta, "s", $nombreCategoria);
                 if (!mysqli_stmt_execute($consulta)) {
-                    error_log("HogarFin: error al comprobar la categoría: " . mysqli_stmt_error($consulta));
+                    error_log("HogarFin: error al comprobar la categoría.");
                     $error = "No se pudo comprobar si la categoría ya existe.";
                 } else {
                     $resultado = mysqli_stmt_get_result($consulta);
@@ -195,14 +220,14 @@ if (!$esAdministrador) {
             if ($error === "") {
                 $consulta = mysqli_prepare($conexion, "INSERT INTO categorias (nombre, tipo) VALUES (?, 'gasto')");
                 if (!$consulta) {
-                    error_log("HogarFin: no se pudo preparar la creación de la categoría: " . mysqli_error($conexion));
+                    error_log("HogarFin: no se pudo preparar la creación de la categoría.");
                     $error = "No se pudo crear la categoría.";
                 } else {
                     mysqli_stmt_bind_param($consulta, "s", $nombreCategoria);
                     if (mysqli_stmt_execute($consulta)) {
                         $mensaje = "Categoría añadida correctamente.";
                     } else {
-                        error_log("HogarFin: no se pudo crear la categoría: " . mysqli_stmt_error($consulta));
+                        error_log("HogarFin: no se pudo crear la categoría.");
                         $error = "No se pudo crear la categoría.";
                     }
                     mysqli_stmt_close($consulta);
@@ -222,13 +247,17 @@ $categoriasCargadas = false;
 if ($esAdministrador) {
     $consultaMiembros = mysqli_prepare($conexion, "SELECT id, nombre, email, rol FROM usuarios WHERE familia_id = ? ORDER BY nombre");
     if (!$consultaMiembros) {
-        error_log("HogarFin: no se pudo preparar la consulta de miembros: " . mysqli_error($conexion));
-        $error = $error !== "" ? $error : "No se pudieron cargar los miembros de la familia.";
+        error_log("HogarFin: no se pudo preparar la consulta de miembros.");
+        if ($error === "") {
+            $error = "No se pudieron cargar los miembros de la familia.";
+        }
     } else {
         mysqli_stmt_bind_param($consultaMiembros, "i", $idFamilia);
         if (!mysqli_stmt_execute($consultaMiembros)) {
-            error_log("HogarFin: no se pudieron cargar los miembros: " . mysqli_stmt_error($consultaMiembros));
-            $error = $error !== "" ? $error : "No se pudieron cargar los miembros de la familia.";
+            error_log("HogarFin: no se pudieron cargar los miembros.");
+            if ($error === "") {
+                $error = "No se pudieron cargar los miembros de la familia.";
+            }
         } else {
             $miembrosCargados = true;
             $resultadoMiembros = mysqli_stmt_get_result($consultaMiembros);
@@ -241,8 +270,10 @@ if ($esAdministrador) {
 
     $resultadoCategorias = mysqli_query($conexion, "SELECT id, nombre FROM categorias ORDER BY nombre");
     if (!$resultadoCategorias) {
-        error_log("HogarFin: no se pudieron cargar las categorías: " . mysqli_error($conexion));
-        $error = $error !== "" ? $error : "No se pudieron cargar las categorías.";
+        error_log("HogarFin: no se pudieron cargar las categorías.");
+        if ($error === "") {
+            $error = "No se pudieron cargar las categorías.";
+        }
     } else {
         $categoriasCargadas = true;
         while ($fila = mysqli_fetch_assoc($resultadoCategorias)) {
@@ -250,6 +281,11 @@ if ($esAdministrador) {
         }
         mysqli_free_result($resultadoCategorias);
     }
+}
+
+$mensajeAcceso = "Solo un administrador puede gestionar la familia.";
+if ($error !== "") {
+    $mensajeAcceso = $error;
 }
 
 $pagina = "familia";
@@ -268,7 +304,7 @@ include "header.php";
 
 <?php if (!$esAdministrador) { ?>
     <div class="panel">
-        <p role="alert"><?php echo $error !== "" ? familia_html($error) : "Solo un administrador puede gestionar la familia."; ?></p>
+        <p role="alert"><?php echo familia_html($mensajeAcceso); ?></p>
     </div>
 <?php } else { ?>
     <?php if ($error !== "") { ?>
@@ -313,12 +349,20 @@ include "header.php";
                             </td>
                             <td>
                                 <?php if ((int) $miembro["id"] !== $idUsuario) { ?>
+                                    <?php
+                                    $rolDestino = "administrador";
+                                    $textoBoton = "Hacer administrador";
+                                    if ($miembro["rol"] === "administrador") {
+                                        $rolDestino = "miembro";
+                                        $textoBoton = "Hacer miembro";
+                                    }
+                                    ?>
                                     <form action="familia.php" method="post">
                                         <input type="hidden" name="accion" value="cambiar_rol">
                                         <input type="hidden" name="miembro_id" value="<?php echo (int) $miembro["id"]; ?>">
-                                        <input type="hidden" name="nuevo_rol" value="<?php echo $miembro["rol"] === "administrador" ? "miembro" : "administrador"; ?>">
+                                        <input type="hidden" name="nuevo_rol" value="<?php echo $rolDestino; ?>">
                                         <button type="submit" class="boton-secundario">
-                                            <?php echo $miembro["rol"] === "administrador" ? "Hacer miembro" : "Hacer administrador"; ?>
+                                            <?php echo $textoBoton; ?>
                                         </button>
                                     </form>
                                 <?php } else { ?>

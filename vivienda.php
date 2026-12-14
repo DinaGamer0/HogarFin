@@ -11,21 +11,45 @@ include "conexion.php";
 $id_familia = (int) $_SESSION["id_familia"];
 $error = "";
 $errorSimulacion = "";
-$mensaje = isset($_GET["guardado"]) ? "Datos del préstamo guardados." : "";
+$mensaje = "";
 
-if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["guardar_prestamo"])) {
-    $cuotaReal = $_POST["cuota_real"] ?? "";
-    $capitalReal = $_POST["capital_real"] ?? "";
-    $tinReal = $_POST["tin_real"] ?? "";
-    $mesesReal = filter_var($_POST["meses_real"] ?? "", FILTER_VALIDATE_INT);
+if (isset($_GET["guardado"])) {
+    $mensaje = "Datos del préstamo guardados.";
+}
+
+$datosReales = array(
+    "cuota_real" => "650.00",
+    "capital_pendiente" => "120000.00",
+    "tin_anual" => "2.80",
+    "meses_restantes" => 240
+);
+
+// Guardar los datos reales del préstamo.
+if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST["guardar_prestamo"])) {
+    $cuotaReal = "";
+    $capitalReal = "";
+    $tinReal = "";
+    $mesesTexto = "";
+
+    if (isset($_POST["cuota_real"]) && is_string($_POST["cuota_real"])) {
+        $cuotaReal = trim($_POST["cuota_real"]);
+    }
+    if (isset($_POST["capital_real"]) && is_string($_POST["capital_real"])) {
+        $capitalReal = trim($_POST["capital_real"]);
+    }
+    if (isset($_POST["tin_real"]) && is_string($_POST["tin_real"])) {
+        $tinReal = trim($_POST["tin_real"]);
+    }
+    if (isset($_POST["meses_real"]) && is_string($_POST["meses_real"])) {
+        $mesesTexto = trim($_POST["meses_real"]);
+    }
+
+    $mesesReal = filter_var($mesesTexto, FILTER_VALIDATE_INT);
 
     if (
-        !is_numeric($cuotaReal) || (float) $cuotaReal < 0
-        || !is_finite((float) $cuotaReal)
-        || !is_numeric($capitalReal) || (float) $capitalReal < 0
-        || !is_finite((float) $capitalReal)
-        || !is_numeric($tinReal) || (float) $tinReal < 0
-        || !is_finite((float) $tinReal)
+        !is_numeric($cuotaReal) || (float) $cuotaReal < 0 || !is_finite((float) $cuotaReal)
+        || !is_numeric($capitalReal) || (float) $capitalReal < 0 || !is_finite((float) $capitalReal)
+        || !is_numeric($tinReal) || (float) $tinReal < 0 || !is_finite((float) $tinReal)
         || $mesesReal === false || $mesesReal < 1
     ) {
         $error = "Introduce importes y tipos válidos, y al menos un mes restante.";
@@ -47,26 +71,22 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["guardar_prestamo"])) 
         );
 
         if ($consulta === false) {
-            $error = "No se pudieron guardar los datos del préstamo: " . mysqli_error($conexion);
-        } elseif (!mysqli_stmt_bind_param($consulta, "idddi", $id_familia, $cuotaReal, $capitalReal, $tinReal, $mesesReal)) {
-            $error = "No se pudieron preparar los datos del préstamo: " . mysqli_stmt_error($consulta);
-        } elseif (!mysqli_stmt_execute($consulta)) {
-            $error = "No se pudieron guardar los datos del préstamo: " . mysqli_stmt_error($consulta);
+            $error = "No se pudieron preparar los datos del préstamo.";
         } else {
-            header("Location: vivienda.php?guardado=1");
-            exit;
+            if (!mysqli_stmt_bind_param($consulta, "idddi", $id_familia, $cuotaReal, $capitalReal, $tinReal, $mesesReal)) {
+                $error = "No se pudieron preparar los datos del préstamo.";
+            } elseif (!mysqli_stmt_execute($consulta)) {
+                $error = "No se pudieron guardar los datos del préstamo.";
+            } else {
+                header("Location: vivienda.php?guardado=1");
+                exit;
+            }
         }
     }
 }
 
-$datosReales = [
-    "cuota_real" => "650.00",
-    "capital_pendiente" => "120000.00",
-    "tin_anual" => "2.80",
-    "meses_restantes" => 240
-];
-
-if ($error === "") {
+// Cargar los datos guardados para esta familia.
+if ($error == "") {
     $consulta = mysqli_prepare(
         $conexion,
         "SELECT cuota_real, capital_pendiente, tin_anual, meses_restantes
@@ -75,21 +95,19 @@ if ($error === "") {
     );
 
     if ($consulta === false) {
-        $error = "No se pudieron cargar los datos del préstamo: " . mysqli_error($conexion);
+        $error = "No se pudieron preparar los datos del préstamo.";
+    } elseif (!mysqli_stmt_bind_param($consulta, "i", $id_familia)) {
+        $error = "No se pudieron preparar los datos del préstamo.";
+    } elseif (!mysqli_stmt_execute($consulta)) {
+        $error = "No se pudieron cargar los datos del préstamo.";
     } else {
-        mysqli_stmt_bind_param($consulta, "i", $id_familia);
-
-        if (!mysqli_stmt_execute($consulta)) {
-            $error = "No se pudieron cargar los datos del préstamo: " . mysqli_stmt_error($consulta);
+        $resultado = mysqli_stmt_get_result($consulta);
+        if ($resultado === false) {
+            $error = "No se pudieron leer los datos del préstamo.";
         } else {
-            $resultado = mysqli_stmt_get_result($consulta);
-            if ($resultado === false) {
-                $error = "No se pudieron leer los datos del préstamo: " . mysqli_stmt_error($consulta);
-            } else {
-                $datosGuardados = mysqli_fetch_assoc($resultado);
-                if ($datosGuardados) {
-                    $datosReales = $datosGuardados;
-                }
+            $datosGuardados = mysqli_fetch_assoc($resultado);
+            if ($datosGuardados) {
+                $datosReales = $datosGuardados;
             }
         }
     }
@@ -103,10 +121,22 @@ $campoTinSimulado = number_format($tinSimulado, 2, ".", "");
 $campoMesesSimulados = (string) $mesesSimulados;
 $simulacionValida = true;
 
+// Leer y validar los valores introducidos en el simulador.
 if (isset($_GET["calcular"])) {
-    $campoCapitalSimulado = isset($_GET["capital"]) && is_string($_GET["capital"]) ? trim($_GET["capital"]) : "";
-    $campoTinSimulado = isset($_GET["tin"]) && is_string($_GET["tin"]) ? trim($_GET["tin"]) : "";
-    $campoMesesSimulados = isset($_GET["meses"]) && is_string($_GET["meses"]) ? trim($_GET["meses"]) : "";
+    $campoCapitalSimulado = "";
+    $campoTinSimulado = "";
+    $campoMesesSimulados = "";
+
+    if (isset($_GET["capital"]) && is_string($_GET["capital"])) {
+        $campoCapitalSimulado = trim($_GET["capital"]);
+    }
+    if (isset($_GET["tin"]) && is_string($_GET["tin"])) {
+        $campoTinSimulado = trim($_GET["tin"]);
+    }
+    if (isset($_GET["meses"]) && is_string($_GET["meses"])) {
+        $campoMesesSimulados = trim($_GET["meses"]);
+    }
+
     $mesesValidados = filter_var($campoMesesSimulados, FILTER_VALIDATE_INT);
 
     if (
@@ -128,7 +158,7 @@ if (isset($_GET["calcular"])) {
     }
 }
 
-$tablaAmortizacion = [];
+$tablaAmortizacion = array();
 $cuotaSimulada = 0;
 $interesesPrimerMes = 0;
 $amortizacionPrimerMes = 0;
@@ -139,6 +169,7 @@ if ($simulacionValida && $error === "") {
     if ($tasaMensual == 0) {
         $cuotaSimulada = round($capitalSimulado / $mesesSimulados, 2);
     } else {
+        // Fórmula de cuota fija para un préstamo con interés.
         $cuotaSimulada = round(
             $capitalSimulado * $tasaMensual / (1 - pow(1 + $tasaMensual, -$mesesSimulados)),
             2
@@ -159,13 +190,13 @@ if ($simulacionValida && $error === "") {
             $amortizacionPrimerMes = $amortizacion;
         }
 
-        $tablaAmortizacion[] = [
+        $tablaAmortizacion[] = array(
             "mes" => $mes,
             "cuota" => $cuotaMes,
             "intereses" => $intereses,
             "amortizacion" => $amortizacion,
             "capital_restante" => $capitalRestante
-        ];
+        );
     }
 }
 
@@ -202,10 +233,16 @@ include "header.php";
 </div>
 
 <?php if ($mensaje !== "") { ?>
-    <p role="status"><?php echo htmlspecialchars($mensaje, ENT_QUOTES, "UTF-8"); ?></p>
+    <div class="aviso aviso-verde" role="status">
+        <div class="aviso-icono" aria-hidden="true">✅</div>
+        <div><strong><?php echo htmlspecialchars($mensaje, ENT_QUOTES, "UTF-8"); ?></strong></div>
+    </div>
 <?php } ?>
 <?php if ($error !== "") { ?>
-    <p role="alert"><?php echo htmlspecialchars($error, ENT_QUOTES, "UTF-8"); ?></p>
+    <div class="aviso aviso-rojo" role="alert">
+        <div class="aviso-icono" aria-hidden="true">⚠️</div>
+        <div><strong><?php echo htmlspecialchars($error, ENT_QUOTES, "UTF-8"); ?></strong></div>
+    </div>
 <?php } ?>
 
 <div class="fila-dashboard">
