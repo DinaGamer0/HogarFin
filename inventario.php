@@ -10,7 +10,7 @@ include "conexion.php";
 
 $id_familia = $_SESSION["id_familia"];
 
-// ---------- GUARDAR NUEVO BIEN ----------
+
 if (isset($_POST["guardar"])) {
 
     $nombre = $_POST["nombre"];
@@ -26,7 +26,7 @@ if (isset($_POST["guardar"])) {
         $garantia = null;
     }
 
-    // 1) Fondo de sustitución del bien
+
     $nombre_fondo = "Sustitución " . $nombre;
     $tipo_fondo = "sustitucion";
     $consulta = mysqli_prepare($conexion, "INSERT INTO fondos_reserva (id_familia, nombre, tipo, objetivo) VALUES (?, ?, ?, ?)");
@@ -34,13 +34,13 @@ if (isset($_POST["guardar"])) {
     mysqli_stmt_execute($consulta);
     $id_fondo = mysqli_insert_id($conexion);
 
-    // 2) El bien
+
     $consulta = mysqli_prepare($conexion, "INSERT INTO bienes (id_familia, id_fondo, nombre, fecha_compra, coste, vida_util, estado, garantia, coste_futuro) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
     mysqli_stmt_bind_param($consulta, "iissdissd", $id_familia, $id_fondo, $nombre, $fecha_compra, $coste, $vida_util, $estado, $garantia, $coste_futuro);
     mysqli_stmt_execute($consulta);
     $id_bien = mysqli_insert_id($conexion);
 
-    // 3) Mantenimiento (si se ha escrito algo)
+
     if ($mantenimiento != "") {
         $consulta = mysqli_prepare($conexion, "INSERT INTO mantenimientos (id_bien, fecha, descripcion, coste) VALUES (?, CURDATE(), ?, 0)");
         mysqli_stmt_bind_param($consulta, "is", $id_bien, $mantenimiento);
@@ -51,7 +51,6 @@ if (isset($_POST["guardar"])) {
     exit;
 }
 
-// ---------- BIENES DE LA FAMILIA ----------
 $consulta = mysqli_prepare($conexion, "SELECT b.*,
     (SELECT descripcion FROM mantenimientos m WHERE m.id_bien = b.id_bien ORDER BY m.fecha DESC, m.id_mantenimiento DESC LIMIT 1) AS mantenimiento,
     (SELECT COALESCE(SUM(o.importe), 0) FROM operaciones_reserva o WHERE o.id_fondo = b.id_fondo) AS ahorro
@@ -196,7 +195,6 @@ include "header.php";
             </tr>
             <?php } ?>
 
-            <!-- Ejemplos -->
             <tr>
                 <td>🧺 Lavadora</td>
                 <td>15/11/2020 (Sin garantía)</td>
