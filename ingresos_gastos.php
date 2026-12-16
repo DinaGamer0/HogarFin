@@ -10,7 +10,7 @@ include "conexion.php";
 
 $id_familia = $_SESSION["id_familia"];
 
-// ---------- GUARDAR NUEVO MOVIMIENTO ----------
+
 if (isset($_POST["guardar"])) {
 
     $tipo = $_POST["tipo"];
@@ -35,7 +35,7 @@ if (isset($_POST["guardar"])) {
     exit;
 }
 
-// ---------- CONFIRMAR MOVIMIENTO PREVISTO ----------
+
 if (isset($_POST["confirmar"])) {
 
     $id_movimiento = $_POST["id_movimiento"];
@@ -48,7 +48,6 @@ if (isset($_POST["confirmar"])) {
     exit;
 }
 
-// ---------- DATOS PARA LOS DESPLEGABLES ----------
 $consulta = mysqli_prepare($conexion, "SELECT id_categoria, nombre FROM categorias WHERE id_familia = ? ORDER BY nombre");
 mysqli_stmt_bind_param($consulta, "i", $id_familia);
 mysqli_stmt_execute($consulta);
@@ -59,7 +58,7 @@ mysqli_stmt_bind_param($consulta, "i", $id_familia);
 mysqli_stmt_execute($consulta);
 $usuarios = mysqli_stmt_get_result($consulta);
 
-// ---------- PENDIENTES ----------
+
 $consulta = mysqli_prepare($conexion, "SELECT m.id_movimiento, m.concepto, m.tipo, m.importe, m.fecha, c.nombre AS categoria, u.nombre AS titular
     FROM movimientos m
     LEFT JOIN categorias c ON c.id_categoria = m.id_categoria
@@ -70,7 +69,7 @@ mysqli_stmt_bind_param($consulta, "i", $id_familia);
 mysqli_stmt_execute($consulta);
 $pendientes = mysqli_stmt_get_result($consulta);
 
-// ---------- HISTORIAL CON FILTROS ----------
+
 $desde = $_GET["desde"] ?? "";
 $hasta = $_GET["hasta"] ?? "";
 $filtro_cat = $_GET["categoria"] ?? "";
@@ -129,7 +128,6 @@ include "header.php";
     </div>
 <?php } ?>
 
-<!-- Registrar movimiento -->
 <div class="panel">
     <div class="panel-cabecera">
         <div>
@@ -249,7 +247,7 @@ include "header.php";
                 </tr>
             <?php } ?>
 
-            <!-- Ejemplos -->
+
             <tr>
                 <td>Recibo Agua (Trimestral)</td>
                 <td>Suministros</td>
@@ -270,7 +268,7 @@ include "header.php";
     </table>
 </div>
 
-<!-- Historial -->
+
 <div class="panel">
     <div class="panel-cabecera">
         <div>
@@ -328,7 +326,7 @@ include "header.php";
                 </tr>
             <?php } ?>
 
-            <!-- Ejemplos (solo se ven si no hay filtros aplicados) -->
+
             <?php if ($desde == "" && $hasta == "" && $filtro_cat == "") { ?>
                 <tr>
                     <td>Supermercado</td>
